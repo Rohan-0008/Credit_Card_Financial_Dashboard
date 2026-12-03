@@ -6,10 +6,11 @@ on:
       - main
     paths-ignore:
       - 'README.md'
+      - '.github/readme-prompt.md'
+  workflow_dispatch:
 
 permissions:
   contents: write
-  pull-requests: write
 
 jobs:
   update-readme:
@@ -22,9 +23,14 @@ jobs:
 
       - name: Run Gemini CLI to update README
         uses: google-github-actions/run-gemini-cli@v0
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         with:
+          gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
           prompt: |
-            Read the instructions in .github/readme-prompt.md and inspect the codebase and recent changes.
-            Update README.md accordingly, then stage and commit the updated README.md.
+            Read the full instructions in .github/readme-prompt.md and follow them to update README.md based on the repository code.
+
+      - name: Commit and push updated README
+        run: |
+          git config --local user.email "github-actions[bot]@://github.com"
+          git config --local user.name "github-actions[bot]"
+          git add README.md
+          git diff --quiet && git diff --staged --quiet || (git commit -m "docs: auto-update README" && git push)
